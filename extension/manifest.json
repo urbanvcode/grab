@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "Grab",
+  "version": "0.2.0",
+  "description": "Download videos and photos from the page you are on, with the Grab app on your PC.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "cookies",
+    "nativeMessaging",
+    "scripting",
+    "storage",
+    "webNavigation",
+    "webRequest"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Grab",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "commands": {
+    "grab-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+G"
+      },
+      "description": "Download what is on this page"
+    }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArxueCmulowTmmJ10YLowRfBlVMHsorY0Im2LSzMSnCivgRtiClKyF72ywb1JgUYlMHZSe6/xZOImS8IYTWo9VM0cO8y11NpcNEVCWX0SUG2AbxFZJbqzEGiQVDMcnjhpadVbsD0GIPGfSaPFxR+7WLRh9HcOTu0fUNAcPXLjxZk7GU0YWoGCO9VD1bXykaEpYWT/yfh9dNG5iegpttbKESXG+IETOrmGKvMXwa3x0keU0eoImVQTr6WOyl/hnfsRWIEX1Vlu4jMhieyNkajw3oOyOPJLhYnSX3Iy8GjIjyVwQeg4WfYi6kwKft25+XaXaB5C6Rq8oHnKcW/GCkb7BQIDAQAB"
+}

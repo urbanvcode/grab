@@ -1,0 +1,12 @@
+# Never in git: your own settings, history, tools, logins and downloads
+settings.json
+runtime/
+logs/
+*.part
+*.log
+__pycache__/
+*.pyc
+*.pem
+*.key
+.env
+cookies*.txt
