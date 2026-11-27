@@ -25,6 +25,7 @@ async function siteCookies(url) {
 
 // Start the Grab app if it is not running (needs the installer's helper), then wait for it.
 async function ensureGrab() {
+  if ((await chrome.storage.local.get('enabled')).enabled === false) return false;   // switched off: never start the app
   const ping = () => fetch(GRAB + '/api/ping', { headers: { 'X-Grab': '1' } }).then(r => r.ok).catch(() => false);
   if (await ping()) return true;
   try { await chrome.runtime.sendNativeMessage('com.grab.host', { cmd: 'start' }); } catch { return false; }
@@ -36,6 +37,7 @@ async function ensureGrab() {
 }
 
 async function sendToGrab(url, opts = {}) {
+  if ((await chrome.storage.local.get('enabled')).enabled === false) throw new Error('Grab is switched off.');
   if (!(await ensureGrab())) throw new Error('Grab is not running and could not be started.');
   const { useLogin = true } = await chrome.storage.local.get('useLogin');
   const cookies = useLogin ? await siteCookies(opts.pageUrl || url) : [];

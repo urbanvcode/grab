@@ -1,21 +1,50 @@
 importScripts('common.js');
 
+// ---- On / off: off = Grab does nothing at all (no app start, no buttons, no menu, no watching pages) ----
+let enabled = true;
+const ready = chrome.storage.local.get('enabled').then(r => { enabled = r.enabled !== false; });
+
+async function applyEnabled() {
+  await ready;
+  await syncHover();
+  await syncMenus();
+  chrome.action.setBadgeText({ text: enabled ? '' : 'off' });
+  chrome.action.setBadgeBackgroundColor({ color: '#5a5f66' });
+}
+
+function syncMenus() {
+  return new Promise(done => chrome.contextMenus.removeAll(() => {
+    if (enabled) {
+      chrome.contextMenus.create({ id: 'page', title: 'Grab: download this page', contexts: ['page'] });
+      chrome.contextMenus.create({ id: 'link', title: 'Grab: download this link', contexts: ['link'] });
+      chrome.contextMenus.create({ id: 'media', title: 'Grab: save this', contexts: ['video', 'audio', 'image'] });
+      chrome.contextMenus.create({ id: 'audio', title: 'Grab: sound only (MP3)', contexts: ['page', 'link'] });
+    }
+    done();
+  }));
+}
+
 // ---- Hover buttons: only put into pages while switched on; sites switched off are left alone ----
 async function syncHover() {
   const { hover = true, hoverOff = [] } = await chrome.storage.local.get(['hover', 'hoverOff']);
   await chrome.scripting.unregisterContentScripts({ ids: ['hover'] }).catch(() => {});
-  if (!hover) return;
+  if (!hover || !enabled) return;
   await chrome.scripting.registerContentScripts([{
     id: 'hover', js: ['hover.js'], matches: ['http://*/*', 'https://*/*'], runAt: 'document_idle',
     excludeMatches: hoverOff.flatMap(h => [`*://${h}/*`, `*://*.${h}/*`]), persistAcrossSessions: true,
   }]);
 }
-chrome.runtime.onStartup.addListener(syncHover);
-chrome.storage.onChanged.addListener(ch => { if (ch.hover || ch.hoverOff) syncHover(); });
+chrome.runtime.onStartup.addListener(applyEnabled);
+chrome.storage.onChanged.addListener(ch => {
+  if (ch.enabled) { enabled = ch.enabled.newValue !== false; applyEnabled(); }
+  else if (ch.hover || ch.hoverOff) syncHover();
+});
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (!msg.grabHover) return;
   (async () => {
+    await ready;
+    if (!enabled) return reply({ ok: false, error: 'Grab is off' });
     const m = msg.grabHover;
     let alts = [];
     if (m.useFound && sender.tab) {
@@ -29,15 +58,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   return true;
 });
 
-chrome.runtime.onInstalled.addListener(() => {
-  syncHover();
-  chrome.contextMenus.removeAll(() => {
-    chrome.contextMenus.create({ id: 'page', title: 'Grab: download this page', contexts: ['page'] });
-    chrome.contextMenus.create({ id: 'link', title: 'Grab: download this link', contexts: ['link'] });
-    chrome.contextMenus.create({ id: 'media', title: 'Grab: save this', contexts: ['video', 'audio', 'image'] });
-    chrome.contextMenus.create({ id: 'audio', title: 'Grab: sound only (MP3)', contexts: ['page', 'link'] });
-  });
-});
+chrome.runtime.onInstalled.addListener(applyEnabled);
 
 function badge(text, color) {
   chrome.action.setBadgeBackgroundColor({ color });
@@ -46,6 +67,8 @@ function badge(text, color) {
 }
 
 async function go(url, opts) {
+  await ready;
+  if (!enabled) return;
   try { await sendToGrab(url, opts); badge('✓', '#2fbf8f'); }
   catch { badge('!', '#e5645c'); }
 }
@@ -85,7 +108,7 @@ function header(h, name) { return h?.find(x => x.name.toLowerCase() === name)?.v
 // Ranges of one video file arrive one after another: they are merged into one entry per file.
 const pending = {};
 chrome.webRequest.onHeadersReceived.addListener(d => {
-  if (d.tabId < 0 || d.statusCode >= 400) return;
+  if (!enabled || d.tabId < 0 || d.statusCode >= 400) return;
   const ctype = header(d.responseHeaders, 'content-type').toLowerCase();
   // A video by its address (.mp4, .m3u8 …) or by what the site says it is (many streams have neither in the address).
   const byType = /mpegurl/.test(ctype) ? 'm3u8' : /dash\+xml/.test(ctype) ? 'mpd'

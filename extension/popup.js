@@ -62,6 +62,28 @@ async function refreshFolder() {
     say('Reload the page to see the change.');
   };
 
+  // On / off
+  const on = (await chrome.storage.local.get('enabled')).enabled !== false;
+  $('#power').checked = on;
+  $('#power').onchange = async () => {
+    const now = $('#power').checked;
+    await chrome.storage.local.set({ enabled: now });
+    if (now) return location.reload();               // starts the app and shows everything
+    // Off: close the app if it is running (it is never started for this).
+    try {
+      const r = await fetch(GRAB + '/api/ping', { headers: { 'X-Grab': '1' } });
+      if (r.ok) await grabApi('quit', {});
+    } catch {}
+    showOff();
+  };
+  function showOff() {
+    clearTimeout(pollTimer);
+    $('#dot').className = 'dot off'; $('#dot span').textContent = 'Off';
+    $('#main').classList.add('hidden'); $('#offline').classList.add('hidden'); $('#disabled').classList.remove('hidden');
+    ['#open', '#quit'].forEach(id => $(id).classList.add('hidden'));
+  }
+  if (!on) return showOff();
+
   $('#dot span').textContent = 'Starting…';
   await ensureGrab();
   let settings;

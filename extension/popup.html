@@ -63,12 +63,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 <div class="top">
   <img src="icons/icon32.png" width="20" height="20"><b>Grab</b>
   <div class="dot" id="dot"><i></i><span>…</span></div>
+  <label class="tg" title="Grab on / off. Off: Grab does nothing and never starts the app." style="margin-left:4px">
+    <input type="checkbox" id="power"><span></span></label>
   <button class="icon" id="open" title="Open Grab (queue, history, settings)">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></svg>
   </button>
   <button class="icon" id="quit" title="Quit Grab (stops downloads)">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></svg>
   </button>
+</div>
+
+<div class="off hidden" id="disabled">
+  <b>Grab is off</b>
+  Nothing runs: no app, no buttons on pictures, no right-click menu.<br>Switch it on at the top to use it again.
 </div>
 
 <div class="off hidden" id="offline">
