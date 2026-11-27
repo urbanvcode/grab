@@ -204,7 +204,10 @@ def build_cmd(j, cookie_file):
     if j.tool == "yt-dlp":
         cmd = [PY, "-m", "yt_dlp", "--newline", "--no-colors", "--no-playlist" if j.kind != "all" else "--yes-playlist",
                "-P", j.folder, "--progress-template",
-               "download:@@P %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+               "download:@@P %(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s"
+               "|%(progress.fragment_index|)s|%(progress.fragment_count|)s",
+               # Streams come in hundreds of small pieces: fetch 8 at a time instead of one by one.
+               "--concurrent-fragments", "8",
                "--print", "after_move:@@F %(filepath)s", "--no-simulate", "--windows-filenames",
                "--embed-metadata", "--embed-thumbnail", "--no-mtime"]
         lit = lambda t: re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", t).strip(" .").replace("%", "%%")
@@ -336,6 +339,13 @@ def run_tool(j, cookie_file):
             parts = line[4:].split("|")
             try: j.progress = float(parts[0].strip().rstrip("%"))
             except ValueError: pass
+            # Piece-by-piece streams: count the pieces (the byte percent barely moves until the end).
+            try:
+                idx, cnt = int(parts[3]), int(parts[4])
+                if cnt > 1:
+                    j.progress = min(99.9, idx * 100 / cnt)
+            except (IndexError, ValueError):
+                pass
             j.speed = parts[1].strip() if len(parts) > 1 else ""
             j.eta = parts[2].strip() if len(parts) > 2 else ""
         elif line.startswith("@@F "):
