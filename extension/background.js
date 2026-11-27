@@ -85,20 +85,27 @@ function header(h, name) { return h?.find(x => x.name.toLowerCase() === name)?.v
 // Ranges of one video file arrive one after another: they are merged into one entry per file.
 const pending = {};
 chrome.webRequest.onHeadersReceived.addListener(d => {
-  if (d.tabId < 0 || !MEDIA.test(d.url) || d.statusCode >= 400) return;
-  if (/\.(ts|m4s)(\?|$)/i.test(d.url) || /seg-\d|chunk|fragment/i.test(d.url)) return;
-  if (isAd(d)) return;
+  if (d.tabId < 0 || d.statusCode >= 400) return;
   const ctype = header(d.responseHeaders, 'content-type').toLowerCase();
+  // A video by its address (.mp4, .m3u8 …) or by what the site says it is (many streams have neither in the address).
+  const byType = /mpegurl/.test(ctype) ? 'm3u8' : /dash\+xml/.test(ctype) ? 'mpd'
+    : /^video\/(mp4|webm|quicktime|x-m4v|x-matroska)/.test(ctype) ? ctype.split('/')[1].split(';')[0].replace(/^x-/, '') : null;
+  const type = (d.url.match(MEDIA) || [])[1]?.toLowerCase() || byType;
+  if (!type) return;
+  const stream = type === 'm3u8' || type === 'mpd';
+  // Pieces of a stream are not videos of their own (but "chunklist.m3u8" style playlists are kept).
+  if (!stream && (/\.(ts|m4s|aac)(\?|$)/i.test(d.url) || /seg-\d|chunk|fragment|init\.mp4/i.test(d.url))) return;
+  if (isAd(d)) return;
   const tag = efgTag(d.url);
   if (ctype.startsWith('audio/') || /audio/i.test(tag)) return;          // sound-only tracks
   const range = header(d.responseHeaders, 'content-range').match(/\/(\d+)/);
   const size = range ? +range[1] : d.statusCode === 200 ? +header(d.responseHeaders, 'content-length') || 0 : 0;
-  if (size && size < 150 * 1024) return;                                  // previews and tiny clips
-  const type = (d.url.match(MEDIA) || [])[1]?.toLowerCase();
+  // Previews and tiny clips are skipped; stream playlists are always tiny text files, so never them.
+  if (!stream && size && size < 150 * 1024) return;
   const q = (tag.match(/(\d{3,4})p/) || d.url.match(/[_\-\/.](\d{3,4})p[_\-\/.]/) || [])[1];
   const key = 'tab' + d.tabId;
   // Batch writes so a page loading many pieces does not hammer storage.
-  (pending[key] ||= []).push({ url: d.url, type, size, q: q ? +q : 0, t: Date.now() });
+  (pending[key] ||= []).push({ url: d.url, type, size: stream ? 0 : size, q: q ? +q : 0, t: Date.now() });
   if (pending[key].length === 1) setTimeout(() => flush(key), 400);
 }, { urls: ['<all_urls>'], types: ['media', 'xmlhttprequest', 'other'] }, ['responseHeaders']);
 
