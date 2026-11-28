@@ -33,7 +33,7 @@ NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 DEFAULTS = {
     "main_folder": str(Path.home() / "Downloads" / "Grab"),
-    "site_folders": {},          # {"instagram.com": "E:\\Media\\Insta"}
+    "site_folders": {},          # {"instagram.com": "D:\\Videos\\Instagram"}
     "audio_folder": "",          # empty = main folder
     "quality": "best",           # best | 1080 | 720 | 480 | audio
     "max_parallel": 2,
