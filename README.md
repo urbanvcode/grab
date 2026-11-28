@@ -41,3 +41,6 @@ downloading) and `logs/`. See `.gitignore`.
 
 Uses [yt-dlp](https://github.com/yt-dlp/yt-dlp), [gallery-dl](https://github.com/mikf/gallery-dl), ffmpeg and pystray.
 DRM streaming (Netflix and similar) is not supported.
+
+## Licence
+MIT (see `LICENSE`). Free for anyone to use, change and share.
